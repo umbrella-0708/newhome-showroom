@@ -44,13 +44,21 @@ window.SelectionDocument = (() => {
       row(name,name === '主片交付' ? '高清主片 1 条' : '标准服务',[detail],kind,fee));
     if (executive) rows.push(row('增值出镜','事业部总级别出镜人',[
       '具体人选、出镜安排和拍摄档期需确认'
-    ],kind,'标准服务另加 1 万元'));
+    ],kind,'已含在出镜版报价中'));
     return rows;
   }
 
   function serviceRows(id,spec,kind,fee,options = {}) {
     const bundleFee = kind === '基础标配' ? '方案内含' : '随服务包计费';
     if (id === 'film') return filmRows(kind,bundleFee,options.executive);
+    if (id === 'ai-drama' || id === 'ogc') {
+      const product = products[id];
+      const selected = product.packages.find(pack => pack.id === options.pack);
+      const detail = product.deliverables.map(([name,value]) => name + '：' + value);
+      if (selected) detail.push(...selected.items);
+      detail.push(product.priceNote);
+      return [row(product.name,spec,detail,kind,kind === '单项意向' ? bundleFee : fee)];
+    }
     if (id === 'digital') return digitalRows(spec,kind,bundleFee);
     if (id === 'coin') return [row('贝壳币激励',spec,[
       '激励对象、发放条件及执行方案在合作时确认'
@@ -90,6 +98,7 @@ window.SelectionDocument = (() => {
       '具体新增交付范围在商务沟通后确认'
     ],'加配需求',feeText(entry.quote) || '商务核价')];
     return serviceRows(entry.id,spec,'加选服务',feeText(entry.quote) || '商务核价',{
+      pack:entry.spec, executive:entry.id === 'film' && entry.spec === 'executive',
       adTier:entry.id === 'talent' && planId === 'matrix' ? tier : null
     });
   }
@@ -130,7 +139,7 @@ window.SelectionDocument = (() => {
       title:product.name,category:'基础方案',configuration:selected.name + (noDigital ? ' · 不含数字移动案场' : ''),
       fee:feeText(item.basePrice) || configuration.basePrice,rows,notes,
       additions:configuration.addOns.map(entry => ({
-        name:services[entry.id]?.name || entry.name,
+        name:(services[entry.id]?.name || entry.name) + (services[entry.id]?.rate ? ' · ' + entry.label : ''),
         fee:feeText(entry.quote), mode:entry.mode
       }))
     };
@@ -142,11 +151,11 @@ window.SelectionDocument = (() => {
     const option = product?.packages.find(entry => entry.id === item.package);
     const spec = option ? option.name : '规格待确认';
     const rows = serviceRows(item.id,spec,'单项意向','费用待确认',{
-      executive:item.id === 'film' && item.package === 'executive'
+      pack:item.package, executive:item.id === 'film' && item.package === 'executive'
     });
     return {
       title:service.name,category:'单项服务',configuration:spec,
-      fee:option ? option.price + ' · 参考' : '费用待确认',rows,
+      fee:option ? option.price + (option.price === '单独报价' ? '' : ' · 参考') : '费用待确认',rows,
       notes:service.note ? [service.note] : []
     };
   }

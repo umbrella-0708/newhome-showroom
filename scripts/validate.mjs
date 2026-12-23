@@ -63,4 +63,28 @@ const exportModel=SelectionDocument.create({items:[{id:'focus',package:'diamond'
 const exportPages=context.window.SelectionPDF.layout(exportModel,(value,size)=>Array.from(value).length*size);
 assert(exportPages.length>1);
 for(const commands of exportPages)for(const command of commands)assert(command.y>=100 && command.y<1062,'PDF content outside the page');
+
+for (const plan of ['focus','matrix']) {
+  const setup={services:CATALOG.services,groups:CATALOG.groups,products,manual:MANUAL};
+  const config=createConfigurator({...setup,stored:()=>null});
+  for (const key of ['film','ai-drama','ogc']) config.change(plan,'addon',key,true);
+  const addons=()=>config.snapshot(plan).addOns;
+  assert.equal(addons().map(item=>item.amount).join(','),'3,,1');
+  assert.match(addons()[1].quote,/5,000 元 .*分钟.*5 分钟/);
+  config.change(plan,'spec','ogc','series');
+  config.change(plan,'spec','film','executive');
+  const item=config.snapshot(plan);
+  const restored=createConfigurator({...setup,stored:()=>item}).snapshot(plan);
+  assert.equal(restored.addOns[0].amount,4);
+  assert.equal(restored.addOns[2].quote,'单独报价');
+  const model=SelectionDocument.create({items:[restored]});
+  assert(model.sections[0].rows.some(row=>row.name==='增值出镜'));
+  assert(model.feeRows.some(row=>row.name.includes('3 期及以上') && row.fee==='单独报价'));
+  assert(model.feeRows.some(row=>row.fee.includes('5,000 元 / 分钟')));
+  assert(!model.feeRows.some(row=>/25,?000|2\.5 万/.test(row.fee)));
+}
+const standalone=SelectionDocument.create({items:[{id:'ogc',package:'pair'},{id:'ai-drama',package:'story'}]});
+assert.match(standalone.sections[0].fee,/10,000 元/);
+assert.match(standalone.sections[1].fee,/5,000 元 \/ 分钟/);
+assert(standalone.sections[1].rows[0].details.some(line=>line.includes('不含媒体投流费')));
 console.log(`Validated scripts, ${images.size} image references, service records, configuration and PDF details`);

@@ -3,6 +3,13 @@
 window.createConfigurator = ({services, groups, products, manual, stored}) => {
   const configurations = new Map();
 
+  const production = groups.find(group => group.id === 'production').services;
+  function specFor(key, spec) {
+    if (!production.includes(key)) return spec === 'full' ? 'full' : 'basic';
+    const options = products[key].packages;
+    return (options.find(item => item.id === spec) || options[0]).id;
+  }
+
   function settings(id) {
     if (!configurations.has(id)) {
       const previous = stored(id);
@@ -11,7 +18,7 @@ window.createConfigurator = ({services, groups, products, manual, stored}) => {
       const addOns = Object.create(null);
       for (const entry of Array.isArray(previous?.addOns) ? previous.addOns : []) {
         if (!entry || !Object.hasOwn(services,entry.id) || !['fee','commission'].includes(entry.mode)) continue;
-        addOns[entry.id] = {mode:entry.mode, spec:entry.spec === 'full' ? 'full' : 'basic'};
+        addOns[entry.id] = {mode:entry.mode, spec:specFor(entry.id,entry.spec)};
       }
       const variant = id === 'matrix' && (!previous || previous.variant === 'no-digital') ? 'no-digital' : 'original';
       configurations.set(id,{tier,variant,channel:previous?.channel === 'pure' ? 'pure' : 'open',addOns});
@@ -43,6 +50,12 @@ window.createConfigurator = ({services, groups, products, manual, stored}) => {
     const label = serviceId === 'digital' && upgrade
       ? (existing === '基础版' ? '基础版升级满配版' : '增配制作范围')
       : (upgrade ? '扩量或升级' : '加选');
+    if (production.includes(serviceId)) {
+      const pack = products[serviceId].packages.find(item => item.id === option.spec);
+      const quote = serviceId === 'ai-drama' ? pack.price + ' · 至少 5 分钟' : pack.price;
+      return {quote:option.mode === 'commission' ? '加佣金点位 · 商务核价' : quote,
+        amount:option.mode === 'commission' ? null : pack.amount ?? null, label:pack.name};
+    }
     if (option.mode === 'commission') {
       const spec = serviceId === 'digital' && !upgrade ? ' · ' + (option.spec === 'full' ? '满配版' : '基础版') : '';
       return {quote:'加佣金点位 · 商务核价', amount:null, label:label + spec};
@@ -57,7 +70,6 @@ window.createConfigurator = ({services, groups, products, manual, stored}) => {
         label:full ? '满配版' : '基础版'
       };
     }
-    if (serviceId === 'film') return {quote:'推广参考价 +3 万元', amount:3,label:'标准服务'};
     return {quote:'追加广告费 · 商务核价', amount:null,label};
   }
 
@@ -110,7 +122,11 @@ window.createConfigurator = ({services, groups, products, manual, stored}) => {
           const service = services[key];
           const selected = setting.addOns[key];
           const isIncluded = includedIds.has(key);
-          const specSelect = key === 'digital' && !isIncluded
+          const options = production.includes(key) && products[key].packages;
+          const specSelect = options && options.length > 1
+            ? '<label>合作规格<select data-config="spec" data-id="' + key + '">' +
+              options.map(pack => '<option value="' + pack.id + '"' + (selected?.spec === pack.id ? ' selected' : '') + '>' + pack.name + '</option>').join('') + '</select></label>'
+            : key === 'digital' && !isIncluded
             ? '<label>产品版本<select data-config="spec" data-id="' + key + '"><option value="basic"' +
               (selected?.spec === 'basic' ? ' selected' : '') + '>基础版</option><option value="full"' +
               (selected?.spec === 'full' ? ' selected' : '') + '>满配版</option></select></label>'
@@ -123,7 +139,7 @@ window.createConfigurator = ({services, groups, products, manual, stored}) => {
             describeAddon(id,key,selected).quote + '</span></div>' : '';
           return '<div class="add-item"><label class="add-toggle"><input type="checkbox" data-config="addon" data-id="' + key + '"' +
             (selected ? ' checked' : '') + '><span>' + service.name + '<small>' +
-            (isIncluded ? '已含基础规格，可提扩量或升级需求' : '可提出单项选配需求') +
+            (service.rate || (isIncluded ? '已含基础规格，可提扩量或升级需求' : '可提出单项选配需求')) +
             '</small></span></label><a href="#service/' + key + '">介绍</a>' + modes + '</div>';
         }).join('') + '</div></details>';
     }).join('');
@@ -132,7 +148,7 @@ window.createConfigurator = ({services, groups, products, manual, stored}) => {
       item.label + '</small></div><span>' + item.quote + '</span></li>').join('');
     const known = details.addOns.filter(item => item.amount !== null);
     const knownAmount = known.reduce((total,item) => total + item.amount,0);
-    const pendingFee = details.addOns.filter(item => item.mode === 'fee' && item.amount === null).length;
+    const pendingFee = details.addOns.filter(item => item.mode === 'fee' && item.amount === null && item.id !== 'ai-drama').length;
     const pendingCommission = details.addOns.filter(item => item.mode === 'commission').length;
 
     return '<div class="config-layout"><div class="config-main"><section class="config-section"><h2>选择基础档位</h2><p>' +
@@ -144,7 +160,8 @@ window.createConfigurator = ({services, groups, products, manual, stored}) => {
       idPrefix + '基础档位</p><strong>' + details.basePrice + '</strong><div class="quote-extras"><h3>加选服务 <span>' +
       details.addOns.length + '</span></h3>' +
       (addOns ? '<ul>' + addOns + '</ul>' : '<p>展开服务分类，勾选需要的加配项</p>') + '</div>' +
-      (known.length ? '<div class="quote-line"><span>已列价的广告加配</span><b>+' + knownAmount + ' 万元</b></div>' : '') +
+      (known.length ? '<div class="quote-line"><span>固定价加配小计</span><b>+' + knownAmount + ' 万元</b></div>' : '') +
+      (details.addOns.some(item => item.id === 'ai-drama' && item.mode === 'fee') ? '<div class="quote-line"><span>AI 剧情片</span><b>按实际时长另计</b></div>' : '') +
       (pendingFee ? '<div class="quote-line"><span>广告费待核价</span><b>' + pendingFee + ' 项</b></div>' : '') +
       (pendingCommission ? '<div class="quote-line"><span>佣金点位待核价</span><b>' + pendingCommission + ' 项</b></div>' : '') +
       '<p class="quote-note">参考价和待核价项分别列示，最终费用和适用条件以双方确认结果为准</p>' +
@@ -162,10 +179,10 @@ window.createConfigurator = ({services, groups, products, manual, stored}) => {
     if (action === 'channel') setting.channel = value === 'pure' ? 'pure' : 'open';
     if (action === 'addon' && Object.hasOwn(services,key) && available(id,key)) {
       if (!value) delete setting.addOns[key];
-      else setting.addOns[key] = {mode:id === 'focus' && !['film','digital'].includes(key) ? 'commission' : 'fee', spec:'basic'};
+      else setting.addOns[key] = {mode:id === 'focus' && key !== 'digital' && !production.includes(key) ? 'commission' : 'fee', spec:specFor(key)};
     }
     if (action === 'mode' && setting.addOns[key]) setting.addOns[key].mode = value === 'commission' ? 'commission' : 'fee';
-    if (action === 'spec' && setting.addOns[key]) setting.addOns[key].spec = value === 'full' ? 'full' : 'basic';
+    if (action === 'spec' && setting.addOns[key]) setting.addOns[key].spec = specFor(key,value);
   }
 
   return {renderPlan, change, snapshot};

@@ -3,7 +3,8 @@
 (() => {
   const {groups, services, cases: previousCases} = window.CATALOG;
   const manual = window.MANUAL;
-  const filmCases = previousCases.filter(item => item.service === 'film');
+  const production = groups.find(group => group.id === 'production').services;
+  const filmCases = previousCases.filter(item => production.includes(item.service));
   const cases = [...manual.campaigns, ...filmCases];
   const {products, scenes} = window.SHOWROOM;
   const productsById = Object.fromEntries(products.map(product => [product.id, product]));
@@ -103,7 +104,7 @@
     return '<section class="catalog-intro"><div class="wrap intro-inner"><div><h1>新房营销服务目录</h1>' +
      '<p><span class="intro-desktop">查找具体服务，了解实际呈现、交付内容和合作方式</span><span class="intro-mobile">浏览服务与案例，按需配置合作方案</span></p></div>' +
      '<div class="search-box"><label for="service-search">搜索服务</label><div class="search-field">' +
-     '<span class="search-icon" aria-hidden="true"></span><input type="search" id="service-search" placeholder="例如：达人探盘、直播、VR" value="' + escape(filter) + '" autocomplete="off"></div></div></div></section>';
+     '<span class="search-icon" aria-hidden="true"></span><input type="search" id="service-search" placeholder="搜广告片、AI 剧情片、OGC 等" value="' + escape(filter) + '" autocomplete="off"></div></div></div></section>';
   }
 
   function matchingGroups() {
@@ -112,7 +113,7 @@
       ...group,
       services: group.services.filter(id => {
         const service = services[id];
-        const search = [group.name, service.name, service.lead, id === 'digital' ? 'VR 沙盘' : '', (service.plans ?? []).map(plan => productsById[plan].name).join(' ')].join(' ').toLowerCase();
+        const search = [group.name, service.name, service.lead, service.keywords, id === 'digital' ? 'VR 沙盘' : '', (service.plans ?? []).map(plan => productsById[plan].name).join(' ')].join(' ').toLowerCase();
         return terms.every(term => search.includes(term));
       })
     })).filter(group => group.services.length);
@@ -153,10 +154,10 @@
     return '<aside class="featured" aria-labelledby="feature-title">' + featuredContent() + '</aside>';
   }
 
-  function entitlementTags(id) {
+  function entitlementTags(id, showRate = true) {
     const tiers = [['gold','金牌'],['platinum','铂金'],['diamond','钻石']];
     const included = tiers.filter(([tier]) => Object.hasOwn(manual.base[tier],id));
-    const lines = [];
+    const lines = showRate && services[id].rate ? [services[id].rate] : [];
     if (services[id].product) lines.push('可单独合作');
     if (included.length) {
       const first = tiers.findIndex(([tier]) => tier === included[0][0]);
@@ -222,9 +223,9 @@
       '<div class="scene-caption"><h3>' + scene.title + '</h3><p>' + scene.desc + '</p></div></div>';
   }
 
-  function filmPreviews() {
-    return '<div class="film-previews">' + cases.filter(item => item.service === 'film').map(item =>
-      '<a href="' + caseHref(item.id) + '">' + photo(item.cover,item.alt) + '<div><b>' + item.name + '</b><span>' + item.type + '</span></div></a>'
+  function filmPreviews(id) {
+    return '<div class="film-previews">' + filmCases.filter(item => item.service === id).map(item =>
+      '<a href="' + caseHref(item.id) + '">' + photo(item.cover,item.alt) + '<div><b>' + item.name + '</b><span>查看作品 ↗</span></div></a>'
     ).join('') + '</div>';
   }
 
@@ -257,10 +258,16 @@
   function serviceVisual(id, service) {
     if (id === 'talent') return talentRoster();
     if (id === 'digital') return scenePanel();
-    if (id === 'film' || id === 'official-video') return filmPreviews();
+    if (production.includes(id)) return filmPreviews(id);
+    if (id === 'official-video') return filmPreviews('film');
     if (!service.image) return '';
     return '<figure class="service-figure' + (service.portrait ? ' portrait' : '') + '">' +
       photo(service.image,service.alt,'',true) + '<figcaption>' + service.alt + '</figcaption></figure>';
+  }
+
+  function currentRate(product) {
+    const option = product.packages.find(pack => pack.id === activePackage) || product.packages[0];
+    return option.name + '　·　' + option.price + '　·　' + option.meta;
   }
 
   function servicePage(id) {
@@ -268,17 +275,18 @@
     const product = productsById[service.product];
     const group = groups.find(item => item.services.includes(id));
     const visual = serviceVisual(id, service);
-    const relevantCase = cases.find(item => item.id === service.case);
+    const relevantCase = !production.includes(id) && cases.find(item => item.id === service.case);
     return '<article class="wrap detail">' + breadcrumb('#catalog','服务目录',group.name) +
-      '<header class="detail-header"><div>' + entitlementTags(id) + '<h1>' + service.name +
+      '<header class="detail-header"><div>' + entitlementTags(id,false) + '<h1>' + service.name +
       '</h1><p>' + service.lead + '</p></div>' + saveButton(id) + '</header>' +
+      (service.rate ? '<div class="production-rate" aria-live="polite">' + currentRate(product) + '</div>' : '') +
       '<div class="detail-grid' + (!visual ? ' no-visual' : '') + '">' +
       (visual ? '<section class="detail-visual" aria-label="实际呈现">' + visual + (id === 'talent' ? '' : serviceHighlights(id)) + '</section>' : '') +
       '<div class="facts">' + (!visual || id === 'talent' ? serviceHighlights(id) : '') + '<section><h2>交付内容</h2>' + (product
         ? '<dl>' + product.deliverables.map(([title,description]) => '<div><dt>' + title + '</dt><dd>' + description + '</dd></div>').join('') + '</dl>'
         : '<ul>' + service.output.map(item => '<li>' + item + '</li>').join('') + '</ul>') + '</section>' +
       '<section><h2>合作方式</h2>' + (service.note ? '<p>' + service.note + '</p>' : '') +
-      (product ? packages(product) : '') + relatedPlans(service.plans) + '</section>' +
+      (product ? packages(product) + (service.rate ? saveButton(id) : '') : '') + relatedPlans(service.plans) + '</section>' +
       (product ? '<details class="plan-conditions"><summary>查看合作条件</summary><ul>' + product.conditions.map(item => '<li>' + item + '</li>').join('') + '</ul></details>' : '') +
       (relevantCase ? '<section><h2>相关案例</h2><div class="related-plans"><a href="' + caseHref(relevantCase.id) +
         '">' + relevantCase.name + '<span class="plus" aria-hidden="true"></span></a></div></section>' : '') +
@@ -290,7 +298,7 @@
     const metric = item.results?.[0] || [item.metric,item.unit];
     return '<article class="project-card ' + className + (item.board ? ' board-card' : '') + '"><a href="' + caseHref(item.id) + '" class="project-link">' +
       '<div class="case-visual">' + photo(item.board || item.cover,item.board ? item.name + '全案营销策略与结果' : item.alt) +
-      '<span class="case-hover-label">' + (item.url ? '查看作品' : '阅读全案') + '</span></div>' +
+      '<span class="case-hover-label">' + (item.url || item.episodes ? '查看作品' : '阅读全案') + '</span></div>' +
       '<div class="project-meta"><div><p class="project-type">' + item.type + '</p><h2>' + item.name + '</h2><p class="project-description">' +
       item.title + '</p></div><span class="project-open" aria-hidden="true">＋</span></div>' +
       '<div class="project-footnote"><span>' + metric[0] + ' <small>' + metric[1] + '</small></span><span>查看项目</span></div></a></article>';
@@ -334,15 +342,27 @@
       '<div class="story-body"><h2>' + (fullCampaign ? '项目目标' : '作品表达') + '</h2><p>' + (item.objective || item.lead) +
       '</p>' + (fullCampaign ? '<h2 class="strategy-heading">营销策略</h2><dl class="strategy-list">' +
       item.strategy.map(([title,copy]) => '<div><dt>' + title + '</dt><dd>' + copy + '</dd></div>').join('') + '</dl>' : '') +
+      (item.episodes ? '<h2 class="strategy-heading">在视频号观看</h2><div class="episode-links">' +
+        item.episodes.map(([name,url]) => '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + name + '<span aria-hidden="true">↗</span></a>').join('') + '</div>' : '') +
       '<h2 class="strategy-heading">' + (fullCampaign ? '项目结果' : '作品数据') + '</h2><div class="case-results">' +
       results.map(([value,label]) => '<div class="story-stat"><strong>' + value + '</strong><span>' + label + '</span></div>').join('') +
       '</div><p class="case-period">' + item.note + '</p><div class="related-plans"><a href="' + serviceHref(item.service) + '">了解' + services[item.service].name +
       '<span class="plus" aria-hidden="true"></span></a></div>' + relatedPlans(item.plan ? [item.plan] : []) + '</div></div></article>';
   }
 
+  function productionCards() {
+    return '<section class="production-list"><h2>影像制作与探盘</h2><div>' + production.map(id => {
+      const service = services[id];
+      const product = productsById[id];
+      return '<a href="' + serviceHref(id) + '"><div class="production-photo">' + photo(product.cover,product.coverAlt) +
+        '</div><div class="production-copy"><h3>' + service.name + '</h3><p>' + service.lead +
+        '</p><strong>' + service.rate + '<span class="plus" aria-hidden="true"></span></strong></div></a>';
+    }).join('') + '</div></section>';
+  }
+
   function plansPage() {
     return '<article class="wrap detail">' +
-      '<header class="detail-header"><div><h1>合作方案</h1><p>先选基础配置，再按项目需要增加服务</p></div></header>' +
+      '<header class="detail-header"><div><h1>合作方案</h1><p>可选择基础套餐，也可单独选购<a class="quick-service" href="#service/film">广告片</a>、<a class="quick-service" href="#service/ai-drama">AI 剧情片</a>或<a class="quick-service" href="#service/ogc">OGC 系列探盘</a></p></div></header>' +
       '<div class="plan-entries">' + ['matrix','focus'].map(id => {
         const product = productsById[id];
         const details = id === 'matrix'
@@ -357,7 +377,7 @@
             ? option.noDigitalPrice + '<small>不含数字移动案场</small>'
             : option.price) + '</span></div>').join('') + '</div>' +
           '<div class="plan-entry-action"><span>选择档位与加配服务</span><span class="plus" aria-hidden="true"></span></div></a>';
-      }).join('') + '</div></article>';
+      }).join('') + '</div>' + productionCards() + '</article>';
   }
 
   function planPage(id) {
@@ -408,7 +428,7 @@
     if (page === 'clients') get('clients-tab').setAttribute('aria-current','page');
     else get('clients-tab').removeAttribute('aria-current');
     const previous = saved.find(item => item.id === id);
-    activePackage = previous?.package || '';
+    activePackage = previous?.package || (production.includes(id) ? productsById[id].packages[0].id : '');
     header();
     get('main').innerHTML = ({catalog, service:servicePage, cases:casesPage, case:casePage, plans:plansPage, plan:planPage, clients:clientsPage}[page])(id);
     document.title = get('main').querySelector('h1').textContent + ' · 贝壳 × 妙窝生活';
@@ -433,7 +453,7 @@
         const {title,config,addOns} = itemData(item);
         return '<li><div><a data-action="close-selection" href="' + (services[item.id] ? serviceHref(item.id) : planHref(item.id)) +
           '"><b>' + title + '</b><small>' + escape(config) + '</small></a>' +
-          addOns.map(extra => '<small>' + escape(extra.name) + ' · ' + escape(extra.quote) + '</small>').join('') +
+          addOns.map(extra => '<small>' + escape([extra.name,extra.label].filter(Boolean).join(' · ')) + ' · ' + escape(extra.quote) + '</small>').join('') +
           '</div><button data-action="remove" data-id="' + item.id +
       '" aria-label="移除' + title + '">移除</button></li>';
       }).join('') + '</ul><label>项目名称<input id="project" maxlength="70" value="' + escape(project) +
@@ -636,7 +656,9 @@
       get('service-search').focus();
     },
     package(id) {
-      activePackage = activePackage === id ? '' : id;
+      activePackage = !production.includes(activeId) && activePackage === id ? '' : id;
+      const rate = get('main').querySelector('.production-rate');
+      if (rate) rate.textContent = currentRate(productsById[activeId]);
       get('main').querySelectorAll('.package').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.id === activePackage)));
     },
     district(id) {
@@ -666,8 +688,7 @@
       setSaved(saved.filter(item => item.id !== id));
       renderSelection();
       dialog.querySelector('.close').focus();
-      const button = get('main').querySelector('[data-action="save"]');
-      if (button && id === activeId) button.textContent = '加入意向清单';
+      if (id === activeId) get('main').querySelectorAll('[data-action="save"]').forEach(button => { button.textContent = '加入意向清单'; });
     },
     download() { downloadText(selectionText(), '新房营销意向清单.txt'); },
     'save-customer':saveCustomer,

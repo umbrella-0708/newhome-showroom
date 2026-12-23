@@ -3,6 +3,16 @@
 window.CATALOG = {
   "groups": [
     {
+      "id": "production",
+      "name": "影像制作与探盘",
+      "description": "可单独合作，也可在基础方案中加选",
+      "services": [
+        "film",
+        "ai-drama",
+        "ogc"
+      ]
+    },
+    {
       "id": "matrix-media",
       "name": "达人与矩阵传播",
       "description": "让内容在项目节点集中发声",
@@ -15,9 +25,8 @@ window.CATALOG = {
     {
       "id": "film-live",
       "name": "视频与直播",
-      "description": "从项目实拍到主播讲盘",
+      "description": "官号视频、主播讲盘与经纪人探盘",
       "services": [
-        "film",
         "official-video",
         "live",
         "agc"
@@ -115,13 +124,15 @@ window.CATALOG = {
     },
     "film": {
       "name": "新房项目广告片",
-      "lead": "为一个具体楼盘策划、拍摄、制作并分发一支可用于营销的成片",
+      "lead": "实拍园林、样板间和周边配套，制作一条适合开盘或持销期传播的项目主片",
       "label": "可独立合作",
       "image": "film-wanbo",
       "alt": "越秀万博和臻广告片《万博入静》封面",
       "product": "film",
       "case": "wanbo",
-      "source": "2026.11 新房项目广告片产品手册第 2–8 页"
+      "source": "2026.11 新房项目广告片产品手册第 2–8 页",
+      "keywords": "实拍 宣传片 品牌形象片",
+      "rate": "3 万元 / 条"
     },
     "official-video": {
       "name": "广州贝壳官号楼盘视频",
@@ -409,6 +420,24 @@ window.CATALOG = {
         "focus"
       ],
       "source": "数字移动案场手册第 1、4–12 页；广告付费 3.0 第 38 页；效果付费 3.0 第 50 页"
+    },
+    "ai-drama": {
+      "name": "AI 剧情片",
+      "lead": "把 AI 角色放进项目实景，用一家人的换房故事讲清户型和空间怎么用",
+      "keywords": "AI剧情片 短剧 妙窝生活 剧情短片 星河东悦府 保利瑧悦",
+      "rate": "5,000 元 / 分钟",
+      "label": "可独立合作",
+      "product": "ai-drama",
+      "source": "2026.12 新房项目 AI 剧情片产品手册及报价单"
+    },
+    "ogc": {
+      "name": "OGC 系列探盘",
+      "lead": "@Gorden城市观察 实地探盘，围绕一次首开或加推，分期讲清板块、生活圈和户型",
+      "keywords": "戈登 钟戈登 Gordon Gorden 城市观察 专家IP 潮启云筑",
+      "rate": "1 万元 / 2 期",
+      "label": "可独立合作",
+      "product": "ogc",
+      "source": "2026.12 新房 OGC 产品手册及戈登城市观察报价单"
     }
   },
   "cases": [
@@ -471,6 +500,89 @@ window.CATALOG = {
       "service": "live",
       "plan": "focus",
       "source": "效果付费 3.0 第 53 页"
+    },
+    {
+      "id": "xinghe",
+      "service": "ai-drama",
+      "type": "AI 剧情片",
+      "name": "星河东悦府",
+      "title": "《属于我的房子》",
+      "cover": "drama-home",
+      "alt": "《属于我的房子》正片画面",
+      "lead": "一家人搬了好几次家，什么时候才能真正安顿下来？20 秒预热片抛出问题，8 分多钟的正片讲完他们的安家故事",
+      "url": "https://weixin.qq.com/sph/AKtp5zfx1n",
+      "results": [
+        [
+          "10.4 万",
+          "视频号播放"
+        ],
+        [
+          "1,405",
+          "视频号转发"
+        ]
+      ],
+      "note": "数据来自妙窝生活视频号，仅对应本片"
+    },
+    {
+      "id": "poly",
+      "service": "ai-drama",
+      "type": "AI 剧情片",
+      "name": "保利瑧悦",
+      "title": "《老房子太烧心，老婆把我骂穿越了》",
+      "cover": "drama-poly",
+      "alt": "保利瑧悦 AI 剧情片剧照",
+      "lead": "老房子住得拥挤，夫妻俩却对换房有不同想法。影片从一次家庭争执讲起，跟着一家人去看新房",
+      "url": "https://weixin.qq.com/sph/A6d9TXj4Jq",
+      "results": [
+        [
+          "10.4 万",
+          "视频号播放"
+        ],
+        [
+          "1,165",
+          "视频号转发"
+        ]
+      ],
+      "note": "正片时长 6 分 10 秒，数据来自妙窝生活视频号，仅对应本片"
+    },
+    {
+      "id": "chaoqi",
+      "service": "ogc",
+      "type": "OGC 系列探盘",
+      "name": "花都城投·潮启云筑",
+      "title": "首开三部曲，从板块讲到 120㎡ 四房",
+      "cover": "ogc-huadu",
+      "alt": "潮启云筑首开三部曲 · 户型实拍",
+      "lead": "先讲花都中心为什么北移，再带买房人走一遍周末生活圈，最后进样板间看四房怎么住。经纪人可以按客户关心的问题，单独转发对应的一期",
+      "episodes": [
+        [
+          "01　花都中心为何北移？",
+          "https://weixin.qq.com/sph/AOAP77Zl3"
+        ],
+        [
+          "02　住在这里，周末去哪儿？",
+          "https://weixin.qq.com/sph/APzqXQD1Hi"
+        ],
+        [
+          "03　120㎡ 四房怎么住？",
+          "https://weixin.qq.com/sph/AfdPPTMKT6"
+        ]
+      ],
+      "results": [
+        [
+          "8.7 万+",
+          "全系列播放"
+        ],
+        [
+          "1,300+",
+          "分享转发"
+        ],
+        [
+          "292",
+          "新增关注"
+        ]
+      ],
+      "note": "数据为该项目 8–10 月全系列累计表现，包含首开三部曲以外的作品"
     }
   ]
 };
