@@ -4,7 +4,7 @@ window.CATALOG = {
   "groups": [
     {
       "id": "production",
-      "name": "影像制作与探盘",
+      "name": "精品视频系列",
       "description": "可单独合作，也可在基础方案中加选",
       "services": [
         "film",

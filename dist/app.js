@@ -351,7 +351,7 @@
   }
 
   function productionCards() {
-    return '<section class="production-list"><h2>影像制作与探盘</h2><div>' + production.map(id => {
+    return '<section class="production-list"><h2>精品视频系列</h2><div>' + production.map(id => {
       const service = services[id];
       const product = productsById[id];
       return '<a href="' + serviceHref(id) + '"><div class="production-photo">' + photo(product.cover,product.coverAlt) +
